@@ -6,6 +6,7 @@ namespace Compliance_Hub.api.DTOs
     public class RegisterDTO
     {
         [Required]
+        [MaxLength(100)]
         public required string Name { get; set; }
 
         [Required]
@@ -13,6 +14,7 @@ namespace Compliance_Hub.api.DTOs
         public required string Email { get; set; }
 
         [Required]
+        [MinLength(8)]
         public required string Password { get; set; }
 
         [Required]
