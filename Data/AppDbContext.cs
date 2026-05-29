@@ -21,6 +21,8 @@ namespace Compliance_Hub.api.Data
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+            
+            modelBuilder.HasDefaultSchema("ch_Core");
 
             modelBuilder.Entity<User>()
                 .HasIndex(u => u.Email)
@@ -65,7 +67,11 @@ namespace Compliance_Hub.api.Data
             modelBuilder.Entity<Department>().HasData(
                 new Department { Id = 1, Name = "HR", CreatedAt = DateTime.UtcNow },
                 new Department { Id = 2, Name = "Finance", CreatedAt = DateTime.UtcNow },
-                new Department { Id = 3, Name = "Operations", CreatedAt = DateTime.UtcNow }
+                new Department { Id = 3, Name = "Operations", CreatedAt = DateTime.UtcNow },
+                new Department { Id = 4, Name = "Legal & Compliance", CreatedAt = DateTime.UtcNow },
+                new Department { Id = 5, Name = "Internal Audit", CreatedAt = DateTime.UtcNow },
+                new Department { Id = 6, Name = "Information Security", CreatedAt = DateTime.UtcNow },
+                new Department { Id = 7, Name = "Risk Management", CreatedAt = DateTime.UtcNow }
             );
 
         }

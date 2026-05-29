@@ -32,6 +32,7 @@ namespace Compliance_Hub.api.Services
             var claims = new[]
             {
                 new Claim("userId", user.Id.ToString()),
+                new Claim("name", user.Name),
                 new Claim("email", user.Email),
                 new Claim("role", user.Role),
                 new Claim("departmentId", user.DepartmentId?.ToString() ?? string.Empty)

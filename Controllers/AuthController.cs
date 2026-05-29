@@ -53,7 +53,7 @@ namespace Compliance_Hub.api.Controllers
                 Email = request.Email,
                 PasswordHash = hashedPassword,
                 Role = request.Role,
-                DepartmentId = request.DepartmentId,
+                DepartmentId = request.DepartmentId == 0 ? null : request.DepartmentId,
                 CreatedAt = DateTime.UtcNow
             };
 
