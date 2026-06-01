@@ -9,6 +9,8 @@ namespace Compliance_Hub.api.Models
         public required string Title { get; set; }
         public string? Category { get; set; } 
         public string? FileUrl { get; set; }
+        public string? FileData { get; set; }
+        public string? FileType { get; set; }
         public int UploadedById { get; set; }
         public int? DepartmentId { get; set; }
         public DateTime? ExpiryDate { get; set; }

@@ -22,58 +22,47 @@ namespace Compliance_Hub.api.Controllers
         }
 
         [HttpGet("summary")]
-        [Authorize(Roles = "Admin,Auditor")]
+        [Authorize(Roles = "Admin,Auditor,Viewer")]
         public async Task<IActionResult> GetSummary()
         {
-            // Optimization: Fetching all dashboard data in a single round-trip by projecting multiple 
-            // sub-queries into a single anonymous object.
-            var dashboardData = await _context.Departments
-                .Select(d => 1) // Dummy select to start the chain
-                .Take(1)
-                .Select(dummy => new
+            var deptData = await _context.Departments
+                .Select(dep => new
                 {
-                    DeptData = _context.Departments.Select(dep => new
-                    {
-                        dep.Name,
-                        Total = dep.Documents.Count(d => !d.IsDeleted),
-                        Compliant = dep.Documents.Count(d => !d.IsDeleted && d.Status == "Compliant"),
-                        Expiring = dep.Documents.Count(d => !d.IsDeleted && d.Status == "ExpiringSoon"),
-                        Overdue = dep.Documents.Count(d => !d.IsDeleted && d.Status == "Overdue")
-                    }).ToList(),
-
-                    RecentLogs = _context.AuditLogs
-                        .OrderByDescending(a => a.Timestamp)
-                        .Take(10)
-                        .Select(a => new RecentActivityDTO
-                        {
-                            UserName = a.User != null ? a.User.Name : "System",
-                            Action = a.Action,
-                            EntityType = a.EntityType,
-                            Description = a.Description ?? string.Empty,
-                            Timestamp = a.Timestamp
-                        }).ToList()
+                    dep.Name,
+                    Total = dep.Documents.Count(d => !d.IsDeleted),
+                    Compliant = dep.Documents.Count(d => !d.IsDeleted && d.Status == "Compliant"),
+                    Expiring = dep.Documents.Count(d => !d.IsDeleted && d.Status == "ExpiringSoon"),
+                    Overdue = dep.Documents.Count(d => !d.IsDeleted && d.Status == "Overdue")
                 })
-                .FirstOrDefaultAsync();
+                .ToListAsync();
 
-            if (dashboardData == null)
-            {
-                return Ok(new DashboardSummaryDTO());
-            }
+            var recentLogs = await _context.AuditLogs
+                .OrderByDescending(a => a.Timestamp)
+                .Take(10)
+                .Select(a => new RecentActivityDTO
+                {
+                    UserName = a.User != null ? a.User.Name : "System",
+                    Action = a.Action,
+                    EntityType = a.EntityType,
+                    Description = a.Description ?? string.Empty,
+                    Timestamp = a.Timestamp
+                })
+                .ToListAsync();
 
             var summary = new DashboardSummaryDTO
             {
-                TotalDocuments = dashboardData.DeptData.Sum(d => d.Total),
-                CompliantCount = dashboardData.DeptData.Sum(d => d.Compliant),
-                ExpiringSoonCount = dashboardData.DeptData.Sum(d => d.Expiring),
-                OverdueCount = dashboardData.DeptData.Sum(d => d.Overdue),
-                DepartmentStats = dashboardData.DeptData.Select(d => new DepartmentStatDTO
+                TotalDocuments = deptData.Sum(d => d.Total),
+                CompliantCount = deptData.Sum(d => d.Compliant),
+                ExpiringSoonCount = deptData.Sum(d => d.Expiring),
+                OverdueCount = deptData.Sum(d => d.Overdue),
+                DepartmentStats = deptData.Select(d => new DepartmentStatDTO
                 {
                     DepartmentName = d.Name,
                     TotalDocuments = d.Total,
                     CompliantCount = d.Compliant,
                     CompliancePercentage = d.Total > 0 ? (double)d.Compliant / d.Total * 100 : 0
                 }).ToList(),
-                RecentActivity = dashboardData.RecentLogs
+                RecentActivity = recentLogs
             };
 
             summary.OverallCompliancePercentage = summary.TotalDocuments > 0 

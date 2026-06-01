@@ -21,7 +21,20 @@ namespace Compliance_Hub.api.Controllers
             _context = context;
         }
 
-        private int GetUserId() => int.Parse(User.FindFirst("userId")!.Value);
+        private int GetUserId()
+        {
+            var claim = User.FindFirst("userId") ?? User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier);
+            if (claim != null) return int.Parse(claim.Value);
+
+            foreach (var c in User.Claims)
+            {
+                if (c.Type.Split('/').Last().Equals("userId", StringComparison.OrdinalIgnoreCase))
+                {
+                    return int.Parse(c.Value);
+                }
+            }
+            throw new InvalidOperationException("User ID claim not found in token.");
+        }
 
         [HttpGet]
         public async Task<IActionResult> GetNotifications()
