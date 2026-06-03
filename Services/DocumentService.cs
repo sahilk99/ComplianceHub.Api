@@ -41,6 +41,8 @@ namespace Compliance_Hub.api.Services
                 Title = d.Title,
                 Category = d.Category,
                 FileUrl = d.FileUrl,
+                FileData = d.FileData,
+                FileType = d.FileType,
                 UploadedById = d.UploadedById,
                 UploadedByName = d.Uploader != null ? d.Uploader.Name : null,
                 DepartmentId = d.DepartmentId,
@@ -68,6 +70,8 @@ namespace Compliance_Hub.api.Services
                 Title = d.Title,
                 Category = d.Category,
                 FileUrl = d.FileUrl,
+                FileData = d.FileData,
+                FileType = d.FileType,
                 UploadedById = d.UploadedById,
                 UploadedByName = d.Uploader != null ? d.Uploader.Name : null,
                 DepartmentId = d.DepartmentId,
@@ -87,6 +91,8 @@ namespace Compliance_Hub.api.Services
                 Title = dto.Title,
                 Category = dto.Category,
                 FileUrl = dto.FileUrl,
+                FileData = dto.FileData,
+                FileType = dto.FileType,
                 DepartmentId = dto.DepartmentId,
                 ExpiryDate = dto.ExpiryDate,
                 UploadedById = uploadedById,
@@ -107,6 +113,8 @@ namespace Compliance_Hub.api.Services
             if (dto.Title != null) document.Title = dto.Title;
             if (dto.Category != null) document.Category = dto.Category;
             if (dto.FileUrl != null) document.FileUrl = dto.FileUrl;
+            if (dto.FileData != null) document.FileData = dto.FileData;
+            if (dto.FileType != null) document.FileType = dto.FileType;
             if (dto.ExpiryDate != null) document.ExpiryDate = dto.ExpiryDate;
             if (dto.Status != null) document.Status = dto.Status;
 
