@@ -3,6 +3,8 @@ using Compliance_Hub.api.Data;
 using Compliance_Hub.api.DTOs;
 using Compliance_Hub.api.Interfaces;
 using Compliance_Hub.api.Models;
+using Microsoft.AspNetCore.SignalR;
+using Compliance_Hub.api.Hubs;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,10 +15,12 @@ namespace Compliance_Hub.api.Services
     public class DocumentService : IDocumentService
     {
         private readonly AppDbContext _context;
+        private readonly IHubContext<NotificationHub> _hubContext;
 
-        public DocumentService(AppDbContext context)
+        public DocumentService(AppDbContext context, IHubContext<NotificationHub> hubContext)
         {
             _context = context;
+            _hubContext = hubContext;
         }
 
         public async Task<List<DocumentResponseDTO>> GetAllAsync(string? category, string? status, int? departmentId)
@@ -101,6 +105,45 @@ namespace Compliance_Hub.api.Services
 
             _context.Documents.Add(document);
             await _context.SaveChangesAsync();
+
+            if (document.DepartmentId.HasValue)
+            {
+                var users = await _context.Users
+                    .Where(u => u.DepartmentId == document.DepartmentId && !u.IsDeleted && u.Id != uploadedById)
+                    .ToListAsync();
+
+                var notifications = new List<Notification>();
+                foreach (var user in users)
+                {
+                    var notification = new Notification
+                    {
+                        UserId = user.Id,
+                        DocumentId = document.Id,
+                        Message = $"New document '{document.Title}' uploaded to your department",
+                        IsRead = false,
+                        CreatedAt = DateTime.UtcNow
+                    };
+                    _context.Notifications.Add(notification);
+                    notifications.Add(notification);
+                }
+
+                if (notifications.Any())
+                {
+                    await _context.SaveChangesAsync();
+
+                    foreach (var notification in notifications)
+                    {
+                        await _hubContext.Clients.User(notification.UserId.ToString()).SendAsync("ReceiveNotification", new
+                        {
+                            id = notification.Id,
+                            message = notification.Message,
+                            documentId = notification.DocumentId,
+                            createdAt = notification.CreatedAt,
+                            isRead = notification.IsRead
+                        });
+                    }
+                }
+            }
 
             return (await GetByIdAsync(document.Id))!;
         }

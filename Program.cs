@@ -6,7 +6,8 @@ using Microsoft.OpenApi.Models;
 using System.Text;
 using Compliance_Hub.api.Interfaces;
 using Compliance_Hub.api.Services;
-
+using Compliance_Hub.api.Hubs;
+using Microsoft.AspNetCore.SignalR;
 using Compliance_Hub.api.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -19,12 +20,16 @@ builder.Services.AddScoped<IAuditService, AuditService>();
 builder.Services.AddScoped<IDocumentService, DocumentService>();
 builder.Services.AddHostedService<DocumentStatusService>();
 
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<IUserIdProvider, NameUserIdProvider>();
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAngularApp",
         policy => policy.WithOrigins("http://localhost:4200")
                         .AllowAnyMethod()
-                        .AllowAnyHeader());
+                        .AllowAnyHeader()
+                        .AllowCredentials());
 });
 
 var jwtSettings = builder.Configuration.GetSection("Jwt");
@@ -50,6 +55,19 @@ builder.Services.AddAuthentication(options =>
         ValidAudience = jwtSettings["Audience"],
         ValidateLifetime = true,
         ClockSkew = TimeSpan.Zero
+    };
+    options.Events = new JwtBearerEvents
+    {
+        OnMessageReceived = context =>
+        {
+            var accessToken = context.Request.Query["access_token"];
+            var path = context.HttpContext.Request.Path;
+            if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/hubs"))
+            {
+                context.Token = accessToken;
+            }
+            return Task.CompletedTask;
+        }
     };
 });
 
@@ -123,5 +141,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+app.MapHub<NotificationHub>("/hubs/notifications");
 
 app.Run();
