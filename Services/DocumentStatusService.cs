@@ -4,7 +4,10 @@ using Compliance_Hub.api.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.AspNetCore.SignalR;
+using Compliance_Hub.api.Hubs;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -15,11 +18,16 @@ namespace Compliance_Hub.api.Services
     {
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<DocumentStatusService> _logger;
+        private readonly IHubContext<NotificationHub> _hubContext;
 
-        public DocumentStatusService(IServiceScopeFactory scopeFactory, ILogger<DocumentStatusService> logger)
+        public DocumentStatusService(
+            IServiceScopeFactory scopeFactory, 
+            ILogger<DocumentStatusService> logger,
+            IHubContext<NotificationHub> hubContext)
         {
             _scopeFactory = scopeFactory;
             _logger = logger;
+            _hubContext = hubContext;
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -58,6 +66,7 @@ namespace Compliance_Hub.api.Services
                     .ToListAsync();
 
                 bool changesMade = false;
+                var newNotifications = new List<Notification>();
 
                 foreach (var doc in documents)
                 {
@@ -87,7 +96,7 @@ namespace Compliance_Hub.api.Services
 
                         if (newStatus == "ExpiringSoon" || newStatus == "Overdue")
                         {
-                            await CreateNotificationsForDepartment(context, doc);
+                            await CreateNotificationsForDepartment(context, doc, newNotifications);
                         }
                     }
                 }
@@ -95,11 +104,23 @@ namespace Compliance_Hub.api.Services
                 if (changesMade)
                 {
                     await context.SaveChangesAsync();
+
+                    foreach (var notification in newNotifications)
+                    {
+                        await _hubContext.Clients.User(notification.UserId.ToString()).SendAsync("ReceiveNotification", new
+                        {
+                            id = notification.Id,
+                            message = notification.Message,
+                            documentId = notification.DocumentId,
+                            createdAt = notification.CreatedAt,
+                            isRead = notification.IsRead
+                        });
+                    }
                 }
             }
         }
 
-        private async Task CreateNotificationsForDepartment(AppDbContext context, Document doc)
+        private async Task CreateNotificationsForDepartment(AppDbContext context, Document doc, List<Notification> newNotifications)
         {
             if (!doc.DepartmentId.HasValue) return;
 
@@ -122,14 +143,16 @@ namespace Compliance_Hub.api.Services
 
                 if (!exists)
                 {
-                    context.Notifications.Add(new Notification
+                    var notification = new Notification
                     {
                         UserId = user.Id,
                         DocumentId = doc.Id,
                         Message = message,
                         IsRead = false,
                         CreatedAt = DateTime.UtcNow
-                    });
+                    };
+                    context.Notifications.Add(notification);
+                    newNotifications.Add(notification);
                 }
             }
         }
